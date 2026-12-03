@@ -15,6 +15,7 @@
 
 export EMACS ?= $(shell command -v emacs 2>/dev/null)
 CASK_DIR := $(shell cask package-directory)
+EL_FILES := $(shell cask files) $(wildcard extensions/*.el)
 
 INIT_PACKAGES="(progn \
   (require 'package) \
@@ -40,16 +41,16 @@ cask: $(CASK_DIR)
 
 .PHONY: compile
 compile: cask
-	cask exec emacs -Q --batch -L . \
+	cask exec emacs -Q --batch -L . -L extensions \
 		--eval "(setq byte-compile-error-on-warn t)" \
-		-f batch-byte-compile $$(cask files); \
+		-f batch-byte-compile $(EL_FILES); \
 		(ret=$$? ; cask clean-elc && exit $$ret)
 
 .PHONY: package-lint
 package-lint: cask
-	cask exec emacs -Q --batch -L . \
+	cask exec emacs -Q --batch -L . -L extensions \
 		--eval ${INIT_PACKAGES} \
-		-f package-lint-batch-and-exit $$(cask files)
+		-f package-lint-batch-and-exit $(EL_FILES)
 
 .PHONY: test
 test: cask
